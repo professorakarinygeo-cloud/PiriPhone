@@ -21,7 +21,8 @@ function createHandler(env = process.env, createClient = config => {
     }
     if (req.method !== 'POST') return reply(405,{error:'Método não permitido.'});
     if (req.headers['sec-fetch-site'] === 'cross-site') return reply(403,{error:'Acesso não permitido.'});
-    const secret=env.PIRIPHONE_ACCESS_TOKEN;
+    // Aceita também o nome cadastrado originalmente no painel Vercel.
+    const secret=env.PIRIPHONE_ACCESS_TOKEN || env.PIRIPHONE_ACESS_TOKEN;
     if (typeof secret !== 'string' || secret.length < 24) {
       return reply(503,{error:'Painel bloqueado. Configure a chave privada no servidor.'});
     }
