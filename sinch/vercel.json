@@ -8,6 +8,10 @@
     {
       "src": "api/sinch.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "api/voice/callback.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
@@ -28,6 +32,10 @@
     {
       "src": "^/api/sinch$",
       "dest": "/api/sinch.js"
+    },
+    {
+      "src": "^/api/voice/callback$",
+      "dest": "/api/voice/callback.js"
     },
     {
       "handle": "filesystem"
