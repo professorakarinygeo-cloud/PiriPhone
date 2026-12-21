@@ -3,11 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "engines": {
-    "node": ">=20.11"
+    "node": "22.x"
   },
   "scripts": {
     "start": "node --env-file=.env server.cjs",
-    "check": "node --check server.cjs"
+    "check": "node --check server.cjs && node --check api/sinch.js"
   },
   "dependencies": {
     "@sinch/sdk-core": "1.6.0"
