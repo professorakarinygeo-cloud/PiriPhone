@@ -12,7 +12,7 @@ input{display:block;font:inherit;padding:12px;border:1px solid #c9cde0;border-ra
 <section><h2>Números ativos</h2><div id="numbers">—</div><small>O número gratuito é ativado no painel oficial. Não são feitos aluguéis automáticos.</small></section>
 <section><h2>Teste de recebimento de SMS</h2><div id="messages">—</div><small>Envie a mensagem exata PiriPhone teste de um telefone autorizado para seu número Sinch. O painel somente confirma esse teste; não exibe outras mensagens.</small></section>
 <section><h2>Atendimento de voz real</h2><div id="voice">Consulte os dados para ver se seu número oferece voz.</div><p>O atendimento usa a rede telefônica da Sinch: atende, fala uma saudação em português e encerra. Não grava nem encaminha chamadas. A ligação pode consumir créditos ou ter tarifa internacional.</p><a class="button secondary" href="https://developers.sinch.com/docs/voice-2.0/getting-started" target="_blank" rel="noreferrer noopener">Configuração oficial de voz</a></section>
-<section><h2>Números internacionais · Telnyx</h2><p>Consulte números oficiais disponíveis no estoque da Telnyx usando sua chave privada do PiriPhone.</p><label for="tel-country">País</label><select id="tel-country" style="display:block;font:inherit;padding:12px;border:1px solid #c9cde0;border-radius:10px;margin:10px 0 14px;width:100%;max-width:440px"><option value="US">Estados Unidos (+1)</option><option value="CA">Canadá (+1)</option><option value="GB">Reino Unido (+44)</option><option value="PT">Portugal (+351)</option><option value="EE">Estônia (+372)</option><option value="BE">Bélgica (+32)</option><option value="FR">França (+33)</option><option value="DE">Alemanha (+49)</option><option value="AU">Austrália (+61)</option><option value="ES">Espanha (+34)</option></select><button id="tel-search">Buscar números reais</button><p id="tel-status" aria-live="polite">Nenhuma consulta realizada.</p><div id="tel-results"></div><small>Disponibilidade e tarifas são informadas pela Telnyx. A busca não ativa, reserva nem compra números. A ativação deve ser confirmada na conta Telnyx.</small><p><a class="button secondary" href="https://portal.telnyx.com/" target="_blank" rel="noreferrer noopener">Gerenciar números na Telnyx</a></p></section>
+<section><h2>Números internacionais · Telnyx</h2><p>Consulte números oficiais disponíveis no estoque da Telnyx usando sua chave privada do PiriPhone.</p><label for="tel-country">País</label><select id="tel-country" style="display:block;font:inherit;padding:12px;border:1px solid #c9cde0;border-radius:10px;margin:10px 0 14px;width:100%;max-width:440px"><option value="US">Estados Unidos (+1)</option><option value="CA">Canadá (+1)</option><option value="GB">Reino Unido (+44)</option><option value="PT">Portugal (+351)</option><option value="EE">Estônia (+372)</option><option value="BE">Bélgica (+32)</option><option value="FR">França (+33)</option><option value="DE">Alemanha (+49)</option><option value="AU">Austrália (+61)</option><option value="ES">Espanha (+34)</option></select><button id="tel-search">Buscar números reais</button><p id="tel-status" aria-live="polite">Nenhuma consulta realizada.</p><div id="tel-results"></div><small>Disponibilidade e tarifas são informadas pela Telnyx. A busca não compra números. O botão Ativar solicita confirmação do valor antes de enviar um pedido real à Telnyx. A ativação pode exigir documentos ou configuração adicional.</small><p><a class="button secondary" href="https://portal.telnyx.com/" target="_blank" rel="noreferrer noopener">Gerenciar números na Telnyx</a></p></section>
 </main>
 <script>
 const status = document.getElementById('status');
@@ -106,6 +106,26 @@ telButton.addEventListener('click',async()=>{
     render(telResults,data.numbers,'Nenhum número disponível para esse país na sua conta.',n=>{
       const item=document.createElement('article');
       item.append(textElement('strong',n.number),textElement('p','Recursos: '+(n.features.join(', ')||'Não informados')),textElement('p','Mensalidade: '+money(n.monthlyCost,n.currency)+' · Taxa inicial: '+money(n.upfrontCost,n.currency)));
+      const activate=textElement('button','Ativar número');
+      const feedback=textElement('p','');
+      feedback.setAttribute('aria-live','polite');
+      const validPrice=typeof n.currency==='string'&&/^[A-Z]{3}$/.test(n.currency)&&[n.monthlyCost,n.upfrontCost].every(v=>typeof v==='string'&&/^\d{1,8}(\.\d{1,6})?$/.test(v));
+      if(!validPrice){activate.disabled=true;feedback.textContent='A Telnyx não informou o preço completo. A ativação foi bloqueada.'}
+      activate.addEventListener('click',async()=>{
+        if(!token.value||!validPrice||run!==telRun)return;
+        if(!confirm('Solicitar ativação de '+n.number+'?\nTaxa inicial: '+money(n.upfrontCost,n.currency)+'\nMensalidade recorrente: '+money(n.monthlyCost,n.currency)+'\nImpostos e tarifas de uso podem ser adicionais. A Telnyx poderá cobrar sua conta. Confirma o pedido?'))return;
+        activate.disabled=true;
+        feedback.textContent='Enviando pedido à Telnyx…';
+        try{
+          const response=await fetch('/api/telnyx',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token.value,'Content-Type':'application/json'},body:JSON.stringify({action:'activate',country,number:n.number,confirm:true,price:{currency:n.currency,monthlyCost:n.monthlyCost,upfrontCost:n.upfrontCost}})});
+          const result=await response.json();
+          if(run!==telRun)return;
+          if(!response.ok){feedback.textContent=result.error||'Pedido não confirmado. Confira sua conta Telnyx.';return;}
+          const state=result.status==='success'?'Pedido concluído pela Telnyx. Configure os serviços de SMS e voz para utilizar o número.':result.status==='pending'?'Pedido pendente de processamento ou requisitos.':result.status==='failure'?'A Telnyx informou falha no pedido.':'Pedido recebido; consulte o status na Telnyx.';
+          feedback.textContent=state+' ID do pedido: '+result.orderId;
+        }catch{if(run===telRun)feedback.textContent='Pedido não confirmado. Confira sua conta Telnyx antes de tentar novamente.'}
+      });
+      item.append(activate,feedback);
       return item;
     },false);
     telStatus.textContent='Consulta concluída. Números disponíveis, ainda não ativados.';
