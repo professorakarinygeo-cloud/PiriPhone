@@ -35,12 +35,13 @@ async function refresh() {
     if (!response.ok) throw new Error(result.error || 'Consulta indisponível.');
     render(document.getElementById('numbers'), result.numbers, 'Nenhum número encontrado.', n => {
       const item = document.createElement('article');
-      item.append(textElement('strong', n.number), textElement('p', n.region || 'País não informado'));
+      item.append(textElement('strong', n.number), textElement('p', (n.region || 'País não informado') + (n.sms ? ' · SMS disponível' : ' · SMS não habilitado')));
       if (n.expiresAt) item.append(textElement('small','Validade: ' + new Date(n.expiresAt).toLocaleString('pt-BR')));
       return item;
     }, result.moreNumbers);
-    document.getElementById('messages').textContent = result.testReceived ? 'SMS de teste recebido.' : 'SMS de teste ainda não recebido.';
-    status.textContent = 'Consulta concluída.';
+    if(result.numbersError) document.getElementById('numbers').textContent=result.numbersError;
+    document.getElementById('messages').textContent = result.smsError || (result.testReceived ? 'SMS de teste recebido.' : 'SMS de teste ainda não recebido.');
+    status.textContent = result.numbersError||result.smsError ? 'Consulta parcial. Veja os detalhes abaixo.' : 'Consulta concluída.';
   } catch (e) {
     if(run!==generation) return;
     document.getElementById('numbers').textContent = 'Indisponível';
