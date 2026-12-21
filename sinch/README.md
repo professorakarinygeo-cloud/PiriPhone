@@ -16,3 +16,9 @@ Integração privada de leitura com o [SDK oficial da Sinch](https://github.com/
 - Nunca reutilize o painel local como serviço público; uma implantação multiusuário exigiria autenticação, autorização, isolamento por usuário, HTTPS e revisão de privacidade e custos.
 
 Documentação oficial: https://developers.sinch.com/docs/conversation/getting-started e https://developers.sinch.com/docs/sdks/node/sdk-reference-docs.
+
+## Implantação privada na Vercel
+
+Importe o repositório PiriPhone usando o diretório raiz `sinch` e o plano gratuito Hobby para testes pessoais. Configure o ambiente Production com SINCH_PROJECT_ID, SINCH_KEY_ID, SINCH_KEY_SECRET, SINCH_APP_ID, SINCH_REGION e PIRIPHONE_ACCESS_TOKEN. Use valores do painel Sinch e gere uma chave de acesso aleatória de no mínimo 24 caracteres (por exemplo, no gerenciador de senhas). Marque os segredos como Secret. Não os insira no código ou envie por chat. Faça um novo deploy depois de salvar as variáveis.
+
+O site só consulta a Sinch após validar a chave privada informada no navegador; a chave não é salva no navegador pelo código e as respostas não são armazenadas. Sem a chave configurada, a API fica bloqueada. O painel permanece de leitura, sem atribuição automática, aluguéis ou envio de SMS. Para teste individual autorizado; não é um sistema multiusuário.
