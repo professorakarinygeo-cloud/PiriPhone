@@ -12,6 +12,10 @@
     {
       "src": "api/voice/callback.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "api/telnyx.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
@@ -36,6 +40,10 @@
     {
       "src": "^/api/voice/callback$",
       "dest": "/api/voice/callback.js"
+    },
+    {
+      "src": "^/api/telnyx$",
+      "dest": "/api/telnyx.js"
     },
     {
       "handle": "filesystem"

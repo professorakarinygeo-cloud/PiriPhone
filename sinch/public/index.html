@@ -1,17 +1,18 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PiriPhone · Sinch</title>
+<title>PiriPhone · Telefonia</title>
 <style>
 :root{font-family:system-ui,sans-serif;background:#f6f7fc;color:#171b32}*{box-sizing:border-box}body{margin:0}header{background:white;border-bottom:1px solid #e0e3ef;padding:18px 24px;font-size:20px;font-weight:750;color:#4a3ebd}main{max-width:850px;margin:auto;padding:24px 16px}section{background:white;border:1px solid #e0e3ef;border-radius:16px;padding:20px;margin:16px 0}h1{font-size:30px;margin:0}h2{margin:0 0 12px;font-size:20px}p{line-height:1.5}small{color:#525970}button,a.button{font:inherit;background:#4a3ebd;color:white;padding:12px 16px;border:0;border-radius:10px;font-weight:650;text-decoration:none;display:inline-block;cursor:pointer}button:disabled{opacity:.5}article{padding:12px 0;border-top:1px solid #e0e3ef;overflow-wrap:anywhere}article p{white-space:pre-wrap;margin:.5rem 0}#status{color:#4a3ebd;font-size:14px}
 input{display:block;font:inherit;padding:12px;border:1px solid #c9cde0;border-radius:10px;margin:10px 0 14px;width:100%;max-width:440px}.access button{margin-right:6px;margin-bottom:5px}.secondary{background:#ececfb;color:#4a3ebd}button:focus-visible,input:focus-visible{outline:2px solid #4a3ebd;outline-offset:3px}</style></head>
-<body><header>PiriPhone · Sinch</header>
+<body><header>PiriPhone · Telefonia</header>
 <main><h1>Números, SMS e voz</h1><p>Painel privado para consultar seus números reais na Sinch e testar SMS ou chamadas telefônicas.</p>
 <section class="access"><label for="token"><strong>Chave privada do PiriPhone</strong></label><input id="token" type="password" autocomplete="off" placeholder="Digite sua chave de acesso"><button id="refresh">Consultar dados</button><button id="lock" class="secondary">Bloquear</button></section> <a class="button" href="https://dashboard.sinch.com/" target="_blank" rel="noreferrer noopener">Ativar número na Sinch</a>
 <p id="status" aria-live="polite">Painel bloqueado. Digite sua chave para consultar.</p>
 <section><h2>Números ativos</h2><div id="numbers">—</div><small>O número gratuito é ativado no painel oficial. Não são feitos aluguéis automáticos.</small></section>
 <section><h2>Teste de recebimento de SMS</h2><div id="messages">—</div><small>Envie a mensagem exata PiriPhone teste de um telefone autorizado para seu número Sinch. O painel somente confirma esse teste; não exibe outras mensagens.</small></section>
 <section><h2>Atendimento de voz real</h2><div id="voice">Consulte os dados para ver se seu número oferece voz.</div><p>O atendimento usa a rede telefônica da Sinch: atende, fala uma saudação em português e encerra. Não grava nem encaminha chamadas. A ligação pode consumir créditos ou ter tarifa internacional.</p><a class="button secondary" href="https://developers.sinch.com/docs/voice-2.0/getting-started" target="_blank" rel="noreferrer noopener">Configuração oficial de voz</a></section>
+<section><h2>Números internacionais · Telnyx</h2><p>Consulte números oficiais disponíveis no estoque da Telnyx usando sua chave privada do PiriPhone.</p><label for="tel-country">País</label><select id="tel-country" style="display:block;font:inherit;padding:12px;border:1px solid #c9cde0;border-radius:10px;margin:10px 0 14px;width:100%;max-width:440px"><option value="US">Estados Unidos (+1)</option><option value="CA">Canadá (+1)</option><option value="GB">Reino Unido (+44)</option><option value="PT">Portugal (+351)</option><option value="EE">Estônia (+372)</option><option value="BE">Bélgica (+32)</option><option value="FR">França (+33)</option><option value="DE">Alemanha (+49)</option><option value="AU">Austrália (+61)</option><option value="ES">Espanha (+34)</option></select><button id="tel-search">Buscar números reais</button><p id="tel-status" aria-live="polite">Nenhuma consulta realizada.</p><div id="tel-results"></div><small>Disponibilidade e tarifas são informadas pela Telnyx. A busca não ativa, reserva nem compra números. A ativação deve ser confirmada na conta Telnyx.</small><p><a class="button secondary" href="https://portal.telnyx.com/" target="_blank" rel="noreferrer noopener">Gerenciar números na Telnyx</a></p></section>
 </main>
 <script>
 const status = document.getElementById('status');
@@ -84,4 +85,35 @@ document.getElementById('lock').addEventListener('click',()=>{
   document.getElementById('messages').textContent='—';
   status.textContent='Painel bloqueado.';
 });
+
+const telButton=document.getElementById('tel-search');
+const telStatus=document.getElementById('tel-status');
+const telResults=document.getElementById('tel-results');
+let telRun=0;
+telButton.addEventListener('click',async()=>{
+  if(!token.value){telStatus.textContent='Digite sua chave privada do PiriPhone acima.';return;}
+  const run=++telRun;
+  telButton.disabled=true;
+  telResults.replaceChildren();
+  telStatus.textContent='Consultando números disponíveis na Telnyx…';
+  try{
+    const country=document.getElementById('tel-country').value;
+    const response=await fetch('/api/telnyx',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token.value,'Content-Type':'application/json'},body:JSON.stringify({country})});
+    const data=await response.json();
+    if(run!==telRun)return;
+    if(!response.ok)throw new Error(data.error||'Consulta indisponível.');
+    const money=(amount,currency)=>amount==null?'Não informado':(currency||'')+' '+amount;
+    render(telResults,data.numbers,'Nenhum número disponível para esse país na sua conta.',n=>{
+      const item=document.createElement('article');
+      item.append(textElement('strong',n.number),textElement('p','Recursos: '+(n.features.join(', ')||'Não informados')),textElement('p','Mensalidade: '+money(n.monthlyCost,n.currency)+' · Taxa inicial: '+money(n.upfrontCost,n.currency)));
+      return item;
+    },false);
+    telStatus.textContent='Consulta concluída. Números disponíveis, ainda não ativados.';
+  }catch(e){if(run===telRun)telStatus.textContent=e.message||'Falha na consulta.'}
+  finally{if(run===telRun)telButton.disabled=false}
+});
+document.getElementById('lock').addEventListener('click',()=>{
+  telRun++;telButton.disabled=false;telResults.replaceChildren();telStatus.textContent='Painel bloqueado.';
+});
+
 </script></body></html>

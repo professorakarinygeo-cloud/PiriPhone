@@ -31,3 +31,7 @@ A pasta [sinch](sinch/README.md) usa o SDK oficial da Sinch para consultar núme
 - https://www.smsduo.com/en/free-sms/
 - https://sms24.me/en/countries
 - https://www.smspool.net/free-sms-verification
+
+## Telnyx (Vercel)
+
+O painel privado em `sinch/public/index.html` consulta o estoque oficial da Telnyx usando o SDK `telnyx` e a variável `TELNYX_API_KEY` no servidor. Requer a chave privada já configurada do PiriPhone (`PIRIPHONE_ACCESS_TOKEN` ou `PIRIPHONE_ACESS_TOKEN`). A busca exibe recursos e tarifas quando retornados pela operadora; não reserva, compra ou ativa números. O saldo, a verificação da conta e a disponibilidade por país são determinados pela Telnyx. Não coloque credenciais no repositório.

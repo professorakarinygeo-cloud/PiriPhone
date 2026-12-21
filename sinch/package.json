@@ -7,9 +7,11 @@
   },
   "scripts": {
     "start": "node --env-file=.env server.cjs",
-    "check": "node --check server.cjs && node --check api/sinch.js"
+    "check": "node --check server.cjs && node --check api/sinch.js && node --check api/telnyx.js",
+    "test": "node --test test/telnyx.test.cjs"
   },
   "dependencies": {
-    "@sinch/sdk-core": "1.6.0"
+    "@sinch/sdk-core": "1.6.0",
+    "telnyx": "7.35.0"
   }
 }
