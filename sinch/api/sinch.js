@@ -36,7 +36,10 @@ function createHandler(env = process.env, createClient = config => {
     try {
       const client=createClient(config);
       const data=await snapshot(client,config.appId);
-      return reply(200,data);
+      // A publicação online verifica apenas uma mensagem de teste declarada.
+      // Nenhum outro texto ou código recebido é retornado pelo painel.
+      const testReceived = data.messages.some(m => m.text.trim() === 'PiriPhone teste');
+      return reply(200,{numbers:data.numbers,moreNumbers:data.moreNumbers,testReceived});
     } catch {
       console.error('PiriPhone: falha na consulta autorizada à Sinch.');
       return reply(502,{error:'Não foi possível consultar a Sinch. Revise as permissões, a região e o aplicativo SMS.'});
