@@ -10,7 +10,8 @@ Diretório responsivo de números temporários compartilhados de vários países
 
 ## Como funciona
 
-- O catálogo principal redireciona para as páginas de países do SMS24.me.
+- O catálogo principal abre o SMS Duo. A leitura pública é anunciada como gratuita e sem cadastro; copiar e atualizar pelo botão do provedor pode exigir conta gratuita.
+- O diretório de países redireciona para as páginas de países do SMS24.me, como alternativa.
 - O catálogo alternativo abre o site SMSPool.
 - Os números e mensagens pertencem aos serviços externos. Não são gerados, atribuídos, armazenados ou fornecidos pelo PiriPhone.
 - Não são necessárias credenciais para abrir o diretório.
@@ -23,5 +24,6 @@ Abra index.html em seu navegador. Sem dependências, backend, chaves secretas ou
 
 ## Fontes
 
+- https://www.smsduo.com/en/free-sms/
 - https://sms24.me/en/countries
 - https://www.smspool.net/free-sms-verification
