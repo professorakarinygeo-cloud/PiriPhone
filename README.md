@@ -20,7 +20,11 @@ Diretório responsivo de números temporários compartilhados de vários países
 
 ## Desenvolvimento
 
-Abra index.html em seu navegador. Sem dependências, backend, chaves secretas ou dados de demonstração.
+Abra index.html em seu navegador. Para o diretório estático não há dependências, backend, chaves secretas ou dados de demonstração.
+
+## Integração privada Sinch
+
+A pasta [sinch](sinch/README.md) usa o SDK oficial da Sinch para consultar números ativos com SMS e mensagens recebidas por um aplicativo autorizado. O painel Node.js é separado do GitHub Pages, executa somente em localhost e requer credenciais da conta Sinch. O número de teste deve ser ativado no provedor. Não há aluguel automático, geração fictícia ou exposição pública de SMS.
 
 ## Fontes
 
