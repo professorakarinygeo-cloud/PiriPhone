@@ -1,0 +1,15 @@
+{
+  "name": "piriphone-sinch",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node --env-file=.env server.cjs",
+    "check": "node --check server.cjs"
+  },
+  "dependencies": {
+    "@sinch/sdk-core": "1.6.0"
+  }
+}
