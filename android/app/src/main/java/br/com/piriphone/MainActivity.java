@@ -24,7 +24,8 @@ public class MainActivity extends Activity {
     private EditText key;
     private Spinner country;
     private TextView status, countView, connection;
-    private Button search, owned, infobipRefresh;
+    private Button search, owned, infobipRefresh, infobipSearch;
+    private Spinner infobipCountry;
     private EditText infobipToken;
     private LinearLayout infobipResults;
     private TextView infobipStatus;
@@ -77,18 +78,28 @@ public class MainActivity extends Activity {
         voice.setOnClickListener(v->startActivity(new Intent(this,VoiceActivity.class)));
         LinearLayout infobipPanel=panel();add(root,infobipPanel,16);
         add(infobipPanel,caps("CONEXÃO · INFOBIP",VIOLET),0);
-        add(infobipPanel,label("Meus números Infobip",23,TEXT,true),6);
+        add(infobipPanel,label("Números Infobip",23,TEXT,true),6);
         infobipToken=new EditText(this);
         infobipToken.setHint("Chave privada do PiriPhone");
         infobipToken.setSingleLine(true);infobipToken.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         infobipToken.setSaveEnabled(false);infobipToken.setTextColor(TEXT);infobipToken.setHintTextColor(MUTED);
         infobipToken.setPadding(dp(13),dp(13),dp(13),dp(13));infobipToken.setBackground(surface(DARK,12,LINE));
         add(infobipPanel,infobipToken,12);
-        infobipRefresh=button("Consultar meus números",true);add(infobipPanel,infobipRefresh,12);
-        infobipRefresh.setOnClickListener(v->queryInfobip());
+        add(infobipPanel,label("País",14,MUTED,true),12);
+        infobipCountry=new Spinner(this);
+        ArrayAdapter<String> ibAdapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,names){
+            @Override public View getView(int position,View convertView,android.view.ViewGroup parent){
+                TextView t=label(getItem(position),16,TEXT,false);t.setPadding(dp(6),dp(12),dp(6),dp(12));return t;
+            }
+        };
+        infobipCountry.setAdapter(ibAdapter);infobipCountry.setBackground(surface(DARK,12,LINE));add(infobipPanel,infobipCountry,6);
+        infobipSearch=button("Buscar novos números Infobip",true);add(infobipPanel,infobipSearch,12);
+        infobipSearch.setOnClickListener(v->queryInfobip("available",null));
+        infobipRefresh=button("Consultar meus números",false);add(infobipPanel,infobipRefresh,12);
+        infobipRefresh.setOnClickListener(v->queryInfobip("owned",null));
         Button infobipLock=button("Bloquear consulta",false);add(infobipPanel,infobipLock,8);
-        infobipLock.setOnClickListener(v->{infobipGeneration++;infobipToken.setText("");infobipToken.setEnabled(true);infobipRefresh.setEnabled(true);infobipResults.removeAllViews();infobipStatus.setText("Painel bloqueado.");});
-        infobipStatus=label("Consulte os números já atribuídos à sua conta Infobip.",14,MUTED,false);add(infobipPanel,infobipStatus,12);
+        infobipLock.setOnClickListener(v->{infobipGeneration++;infobipToken.setText("");infobipToken.setEnabled(true);infobipRefresh.setEnabled(true);infobipSearch.setEnabled(true);infobipCountry.setEnabled(true);infobipResults.removeAllViews();infobipStatus.setText("Painel bloqueado.");});
+        infobipStatus=label("Busque números disponíveis ou consulte os já atribuídos à conta.",14,MUTED,false);add(infobipPanel,infobipStatus,12);
         infobipResults=new LinearLayout(this);infobipResults.setOrientation(1);add(infobipPanel,infobipResults,4);
         LinearLayout p=panel();add(root,p,16);
         add(p,caps("CONEXÃO · TELNYX",VIOLET),0);
@@ -116,7 +127,7 @@ public class MainActivity extends Activity {
         Button generate=button("Gerar ramal de teste",false);add(local,generate,8);
         generate.setOnClickListener(v->{android.content.SharedPreferences prefs=getSharedPreferences("local",MODE_PRIVATE);int n=prefs.getInt("next",1000);if(n>9999){extension.setText("Limite atingido");return;}prefs.edit().putInt("next",n+1).apply();extension.setText(""+n);});
     }
-    private JSONObject fetchInfobip(String accessToken) throws Exception {
+    private JSONObject fetchInfobip(String accessToken,JSONObject payload) throws Exception {
         URL url=new URL("https://piriphone.vercel.app/api/infobip");
         HttpsURLConnection con=(HttpsURLConnection)url.openConnection();
         try {
@@ -125,11 +136,14 @@ public class MainActivity extends Activity {
             con.setRequestProperty("Authorization","Bearer "+accessToken);
             con.setRequestProperty("Accept","application/json");
             con.setRequestProperty("Cache-Control","no-store");
-            con.setDoOutput(true);con.setFixedLengthStreamingMode(0);
-            try(java.io.OutputStream out=con.getOutputStream()){}
+            con.setRequestProperty("Content-Type","application/json");
+            byte[] body=payload.toString().getBytes(StandardCharsets.UTF_8);
+            con.setDoOutput(true);con.setFixedLengthStreamingMode(body.length);
+            try(java.io.OutputStream out=con.getOutputStream()){out.write(body);}
             int http=con.getResponseCode();
             if(http==401)throw new IllegalStateException("Chave privada do PiriPhone inválida.");
-            if(http==403)throw new IllegalStateException("Acesso não autorizado.");
+            if(http==403)throw new IllegalStateException("Acesso não autorizado ou solicitação não habilitada pelo titular.");
+            if(http==409)throw new IllegalStateException("Disponibilidade ou tarifa alterada. Nenhum pedido enviado.");
             if(http==503)throw new IllegalStateException("Integração Infobip não configurada no servidor.");
             if(http==429)throw new IllegalStateException("Limite de consultas atingido. Tente mais tarde.");
             if(http!=200)throw new IllegalStateException("Falha na consulta Infobip (HTTP "+http+").");
@@ -145,19 +159,22 @@ public class MainActivity extends Activity {
             }
         } finally {con.disconnect();}
     }
-    private void queryInfobip(){
+    private void queryInfobip(String action,String selectedNumber){
+        final String selectedCountry=codes[infobipCountry.getSelectedItemPosition()];
         final String accessToken=infobipToken.getText().toString().trim();
         if(accessToken.length()<24||accessToken.length()>2048||!accessToken.matches("[!-~]+")){
             infobipStatus.setText("Informe a chave privada de acesso ao PiriPhone (não é a chave da Infobip).");return;
         }
         final int run=++infobipGeneration;
-        infobipRefresh.setEnabled(false);infobipToken.setEnabled(false);
+        infobipRefresh.setEnabled(false);infobipToken.setEnabled(false);infobipSearch.setEnabled(false);infobipCountry.setEnabled(false);
         infobipResults.removeAllViews();infobipStatus.setText("Consultando a Infobip…");
         worker.execute(()->{
             try {
-                JSONObject data=fetchInfobip(accessToken);
+                JSONObject payload=new JSONObject();payload.put("action",action);payload.put("country",selectedCountry);
+                if("request".equals(action)){payload.put("number",selectedNumber);payload.put("confirm",true);}
+                JSONObject data=fetchInfobip(accessToken,payload);
                 runOnUiThread(()->{if(live()&&run==infobipGeneration){
-                    infobipRefresh.setEnabled(true);infobipToken.setEnabled(true);
+                    infobipRefresh.setEnabled(true);infobipToken.setEnabled(true);infobipSearch.setEnabled(true);infobipCountry.setEnabled(true);
                     JSONArray numbers=data.optJSONArray("numbers");
                     int count=0;
                     for(int i=0;i<numbers.length();i++){
@@ -165,25 +182,40 @@ public class MainActivity extends Activity {
                         final String phone=item.optString("number","");
                         if(!phone.matches("\\+[1-9][0-9]{5,14}"))continue;
                         LinearLayout card=panel();
-                        add(card,caps("ATRIBUÍDO À CONTA",CYAN),0);
+                        add(card,caps("available".equals(action)?"DISPONÍVEL · NÃO ATIVADO":"request".equals(action)?"PEDIDO REGISTRADO":"ATRIBUÍDO À CONTA",CYAN),0);
                         TextView number=label(phone,25,TEXT,true);number.setTypeface(Typeface.MONOSPACE);add(card,number,6);
                         String state=item.isNull("status")?"não informado":item.optString("status","não informado");
                         add(card,label("Status: "+state,14,MUTED,false),4);
+                        if("available".equals(action)){
+                            JSONObject price=item.optJSONObject("price");
+                            String currency=price==null?"":price.optString("currency","");
+                            add(card,label("Taxa inicial: "+ibPrice(price,"setup",currency)+" · Primeiro mês: "+ibPrice(price,"initialMonth",currency)+" · Mensal: "+ibPrice(price,"monthly",currency),14,MUTED,false),5);
+                            Button request=button("Solicitar número",true);add(card,request,8);
+                            request.setEnabled(item.optBoolean("requestable",false));
+                            if(!request.isEnabled())add(card,label("Solicitação não habilitada ou tarifa zero não confirmada.",13,MUTED,false),4);
+                            request.setOnClickListener(v->{if(run!=infobipGeneration)return;
+                                new AlertDialog.Builder(this).setTitle("Solicitar número dedicado?")
+                                .setMessage("Somente o titular autorizado pode confirmar. A cotação informa taxa inicial e mensal zero; tráfego e impostos podem custar. O pedido pode exigir documentação. Confirma?")
+                                .setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",(d,w)->{if(run==infobipGeneration&&selectedCountry.equals(codes[infobipCountry.getSelectedItemPosition()]))queryInfobip("request",phone);}).show();
+                            });
+                        } else {
                         Button copy=button("Copiar número",false);add(card,copy,8);
                         copy.setOnClickListener(v->{
                             ClipboardManager clipboard=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
                             if(clipboard!=null){clipboard.setPrimaryClip(ClipData.newPlainText("Número",phone));Toast.makeText(this,"Número copiado",Toast.LENGTH_SHORT).show();}
                         });
+                        }
                         add(infobipResults,card,9);count++;
                     }
-                    infobipStatus.setText(count==0?"Nenhum número atribuído encontrado.":count+" número(s) retornado(s)"+(data.optBoolean("more")?" · primeira página.":"."));
+                    infobipStatus.setText("request".equals(action)?"Pedido recebido. Consulte Meus números para verificar a atribuição.":count==0?"Nenhum número encontrado.":count+" número(s) retornado(s)"+(data.optBoolean("more")?" · primeira página.":"."));
                 }});
             } catch(Exception e){
                 final String message=e instanceof IllegalStateException?e.getMessage():"Não foi possível consultar. Verifique a conexão.";
-                runOnUiThread(()->{if(live()&&run==infobipGeneration){infobipRefresh.setEnabled(true);infobipToken.setEnabled(true);infobipStatus.setText(message);}});
+                runOnUiThread(()->{if(live()&&run==infobipGeneration){infobipRefresh.setEnabled(true);infobipToken.setEnabled(true);infobipSearch.setEnabled(true);infobipCountry.setEnabled(true);infobipStatus.setText(message);}});
             }
         });
     }
+    private String ibPrice(JSONObject p,String key,String currency){return p==null||p.isNull(key)?"Não informado":p.optString(key)+" "+currency;}
     private class Radar extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);Radar(Context context){super(context);setContentDescription("Ilustração de rede digital");}
         @Override protected void onDraw(Canvas canvas){
