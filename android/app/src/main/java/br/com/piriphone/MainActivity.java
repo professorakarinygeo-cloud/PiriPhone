@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
         root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(dp(20),dp(24)+insets.getSystemWindowInsetTop(),dp(20),dp(28)+insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();});
         scroll.addView(root);setContentView(scroll);
         LinearLayout header=new LinearLayout(this);header.setOrientation(0);header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView mark=label("P",26,DARK,true);mark.setGravity(Gravity.CENTER);mark.setBackground(gradient(CYAN,VIOLET,14));header.addView(mark,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.piriphone_logo);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);mark.setContentDescription("Logo PiriPhone");header.addView(mark,new LinearLayout.LayoutParams(dp(56),dp(56)));
         LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-2,1);bp.leftMargin=dp(12);header.addView(brand,bp);
         add(brand,label("PiriPhone",25,TEXT,true),0);connection=caps("●  DESCONECTADO",MUTED);add(brand,connection,2);add(root,header,0);
         LinearLayout hero=panel();hero.setBackground(gradient(0xff182A44,0xff261C42,22));
