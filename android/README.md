@@ -2,7 +2,7 @@
 App Android nativo, interface neon futurista e comunicação HTTPS direta com a operadora, sem WebView ou abertura de sites.
 
 ## Integração de telefonia
-O adaptador nativo TelnyxProvider implementa a API v2 documentada no [repositório oficial Telnyx Java](https://github.com/team-telnyx/telnyx-java/blob/master/api.md). O app usa HTTPS nativo, não incorpora o SDK JVM.
+O adaptador TelnyxProvider usa diretamente o [SDK oficial Telnyx Java](https://github.com/team-telnyx/telnyx-java), versão 6.102.0, publicado no Maven Central. O botão Gerar número real seleciona automaticamente uma oferta com tarifas inicial e mensal zeradas, se houver, e solicita confirmação antes do pedido.
 - GET /available_phone_numbers: catálogo real por país.
 - GET /phone_numbers: números já atribuídos à conta.
 - POST /number_orders: solicitação individual somente após confirmação explícita do titular e nova verificação das tarifas inicial e mensal iguais a zero. Se qualquer valor for desconhecido, diferente de zero ou a oferta desaparecer, não envia pedido. Tarifas de tráfego, impostos ou outros custos podem existir.
@@ -11,7 +11,7 @@ O adaptador nativo TelnyxProvider implementa a API v2 documentada no [repositór
 - Ramais offline são identificadores de teste, não telefones públicos.
 
 ## Compilar
-JDK 17, Android SDK 35, Gradle 8.7:
+JDK 17, Android SDK 35, Gradle 8.11.1:
 ```
 cd android
 gradle assembleDebug

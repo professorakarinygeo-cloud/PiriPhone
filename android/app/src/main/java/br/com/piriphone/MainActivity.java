@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
         LinearLayout hero=panel();hero.setBackground(gradient(0xff182A44,0xff261C42,22));
         add(hero,caps("REDE TELEFÔNICA",CYAN),0);
         TextView headline=label("Seu próximo\nnúmero.",36,TEXT,true);headline.setLetterSpacing(-.035f);add(hero,headline,9);
-        add(hero,label("Consulte números reais e gerencie os que já pertencem à sua conta.",15,MUTED,false),8);
+        add(hero,label("Solicite automaticamente um número disponível da operadora e gerencie sua conta.",15,MUTED,false),8);
         Radar radar=new Radar(this);hero.addView(radar,new LinearLayout.LayoutParams(-1,dp(148)));
         add(root,hero,24);
         Button voice=button("Ligações reais · Abrir discador",true);add(root,voice,14);
@@ -78,12 +78,12 @@ public class MainActivity extends Activity {
                 TextView t=label(getItem(position),16,TEXT,false);t.setPadding(dp(6),dp(12),dp(6),dp(12));return t;
             }
         };country.setAdapter(adapter);add(p,country,7);
-        search=button("Buscar números reais  →",true);add(p,search,16);search.setOnClickListener(v->query(false));
+        search=button("Gerar número real  →",true);add(p,search,16);search.setOnClickListener(v->query(false));
         owned=button("Meus números atribuídos",false);add(p,owned,9);owned.setOnClickListener(v->query(true));
         LinearLayout resultHeader=new LinearLayout(this);resultHeader.setGravity(Gravity.CENTER_VERTICAL);resultHeader.setOrientation(0);
         TextView resultTitle=label("Resultados",23,TEXT,true);resultHeader.addView(resultTitle,new LinearLayout.LayoutParams(0,-2,1));
         countView=label("0",26,CYAN,true);resultHeader.addView(countView);add(root,resultHeader,24);
-        status=label("Escolha um país e consulte a operadora.",14,MUTED,false);add(root,status,6);
+        status=label("Escolha um país para solicitar uma opção sem tarifa anunciada.",14,MUTED,false);add(root,status,6);
         results=new LinearLayout(this);results.setOrientation(1);add(root,results,4);
         LinearLayout local=panel();add(root,local,20);
         add(local,caps("OFFLINE · TESTES",VIOLET),0);add(local,label("Ramais internos",22,TEXT,true),6);
@@ -115,7 +115,24 @@ public class MainActivity extends Activity {
         busy(true);results.removeAllViews();countView.setText("—");status.setText("Consultando a operadora…");connection.setText("●  CONECTANDO");
         worker.execute(()->{try{
             JSONArray data=assigned?provider.assigned():provider.available(code);
-            runOnUiThread(()->{if(live())showResults(data,assigned,code);});
+            if(assigned){runOnUiThread(()->{if(live())showResults(data,true,code);});}
+            else{
+                JSONObject selected=null;
+                for(int i=0;i<data.length();i++){
+                    JSONObject item=data.optJSONObject(i);
+                    if(item!=null && TelnyxProvider.zeroQuoted(item) && item.optString("phone_number").matches("\\+[1-9][0-9]{5,14}")){selected=item;break;}
+                }
+                final JSONObject candidate=selected;
+                runOnUiThread(()->{if(live()){
+                    busy(false);connection.setText("●  CONECTADO");connection.setTextColor(CYAN);
+                    countView.setText(candidate==null?"0":"1");
+                    if(candidate==null){status.setText("Nenhum número com tarifa inicial e mensal zero encontrado. Nenhum pedido enviado.");return;}
+                    String number=candidate.optString("phone_number");
+                    String currency=candidate.optJSONObject("cost_information").optString("currency");
+                    status.setText("Uma opção encontrada. Confirme a solicitação abaixo.");
+                    confirm(number,code,currency);
+                }});
+            }
         }catch(Exception e){runOnUiThread(()->{if(live()){busy(false);connection.setText("●  SEM CONEXÃO");status.setText("Não foi possível consultar: "+safeMessage(e));}});}});
     }
     private String safeMessage(Exception e){String m=e.getMessage();return m!=null&&m.matches("HTTP [0-9]{3}")?m:"Verifique conexão, conta e permissões.";}

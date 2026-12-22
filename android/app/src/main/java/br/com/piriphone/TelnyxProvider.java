@@ -3,23 +3,31 @@ package br.com.piriphone;
 import org.json.*;
 import java.io.*;
 import java.math.BigDecimal;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
-import javax.net.ssl.HttpsURLConnection;
+import com.telnyx.sdk.client.TelnyxClient;
+import com.telnyx.sdk.client.okhttp.TelnyxOkHttpClient;
+import com.telnyx.sdk.core.http.HttpResponse;
+import com.telnyx.sdk.errors.TelnyxServiceException;
+import com.telnyx.sdk.models.availablephonenumbers.AvailablePhoneNumberListParams;
+import com.telnyx.sdk.models.phonenumbers.PhoneNumberListParams;
+import com.telnyx.sdk.models.numberorders.NumberOrderCreateParams;
 
-/** Native HTTPS adapter for the official Telnyx v2 API; see android/README.md. */
+/** Adapter backed by the official Telnyx Java SDK. */
 final class TelnyxProvider {
-    private final String token;
+    private final TelnyxClient client;
     TelnyxProvider(String token) {
         if(token.isEmpty() || token.contains("\n") || token.contains("\r")) throw new IllegalArgumentException("Chave inválida");
-        this.token=token;
+        this.client=TelnyxOkHttpClient.builder().apiKey(token).maxRetries(0).build();
     }
     JSONArray available(String country) throws Exception {
         if(!country.matches("[A-Z]{2}")) throw new IllegalArgumentException("País inválido");
-        return request("/available_phone_numbers?filter%5Bcountry_code%5D="+country+"&filter%5Blimit%5D=20",null).getJSONArray("data");
+        AvailablePhoneNumberListParams params=AvailablePhoneNumberListParams.builder()
+            .filter(AvailablePhoneNumberListParams.Filter.builder().countryCode(country).limit(20L).build()).build();
+        try{return json(client.availablePhoneNumbers().withRawResponse().list(params)).getJSONArray("data");}
+        catch(TelnyxServiceException e){throw new IOException("HTTP "+e.statusCode());}
     }
     JSONArray assigned() throws Exception {
-        return request("/phone_numbers?page%5Bsize%5D=50",null).getJSONArray("data");
+        try{return json(client.phoneNumbers().withRawResponse().list(PhoneNumberListParams.builder().pageSize(50L).build())).getJSONArray("data");}
+        catch(TelnyxServiceException e){throw new IOException("HTTP "+e.statusCode());}
     }
     static boolean zeroQuoted(JSONObject item) {
         JSONObject c=item.optJSONObject("cost_information");
@@ -38,30 +46,19 @@ final class TelnyxProvider {
                 &&currency.equals(item.getJSONObject("cost_information").getString("currency"))) confirmed=true;
         }
         if(!confirmed)throw new IllegalStateException("Preço zero ou disponibilidade não confirmados; nenhum pedido enviado.");
-        JSONArray list=new JSONArray().put(new JSONObject().put("phone_number",phone));
-        JSONObject body=new JSONObject().put("phone_numbers",list);
-        // Single explicit order only; never automatically retry a POST.
-        return request("/number_orders",body).getJSONObject("data");
+        NumberOrderCreateParams body=NumberOrderCreateParams.builder()
+            .addPhoneNumber(NumberOrderCreateParams.PhoneNumber.builder().phoneNumber(phone).build()).build();
+        // Exactly one confirmed request. SDK retries are disabled; no automatic re-order.
+        try{return json(client.numberOrders().withRawResponse().create(body)).getJSONObject("data");}
+        catch(TelnyxServiceException e){throw new IOException("HTTP "+e.statusCode());}
     }
-    private JSONObject request(String path,JSONObject body) throws Exception {
-        HttpsURLConnection c=(HttpsURLConnection)new URL("https://api.telnyx.com/v2"+path).openConnection();
-        try {
-            c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(20000);
-            c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Accept","application/json");
-            if(body==null)c.setRequestMethod("GET");
-            else{
-                c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
-                byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);
-                c.setFixedLengthStreamingMode(bytes.length);
-                try(OutputStream out=c.getOutputStream()){out.write(bytes);}
-            }
-            int http=c.getResponseCode();if(http<200||http>=300)throw new IOException("HTTP "+http);
+    private JSONObject json(HttpResponse response) throws Exception {
+        try(HttpResponse res=response;InputStream in=res.body()){
+            if(res.statusCode()<200||res.statusCode()>=300)throw new IOException("HTTP "+res.statusCode());
             ByteArrayOutputStream out=new ByteArrayOutputStream();
-            try(InputStream in=c.getInputStream()){
-                byte[] buf=new byte[4096];int n;
-                while((n=in.read(buf))!=-1){if(out.size()+n>1000000)throw new IOException("Resposta excedeu limite");out.write(buf,0,n);}
-            }
+            byte[] buf=new byte[4096];int n;
+            while((n=in.read(buf))!=-1){if(out.size()+n>1000000)throw new IOException("Resposta excedeu limite");out.write(buf,0,n);}
             return new JSONObject(out.toString("UTF-8"));
-        }finally{c.disconnect();}
+        }
     }
 }
