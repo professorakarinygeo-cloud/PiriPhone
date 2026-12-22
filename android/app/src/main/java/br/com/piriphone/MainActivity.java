@@ -64,6 +64,8 @@ public class MainActivity extends Activity {
         add(hero,label("Consulte números reais e gerencie os que já pertencem à sua conta.",15,MUTED,false),8);
         Radar radar=new Radar(this);hero.addView(radar,new LinearLayout.LayoutParams(-1,dp(148)));
         add(root,hero,24);
+        Button voice=button("Ligações reais · Abrir discador",true);add(root,voice,14);
+        voice.setOnClickListener(v->startActivity(new Intent(this,VoiceActivity.class)));
         LinearLayout p=panel();add(root,p,16);
         add(p,caps("CONEXÃO · TELNYX",VIOLET),0);
         add(p,label("Operadora",23,TEXT,true),6);
