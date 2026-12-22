@@ -21,8 +21,11 @@ jobs:
           gradle-version: '8.7'
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
-      - name: Instalar Android SDK 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          log-accepted-android-sdk-licenses: false
+      - name: Verificar Android SDK
+        run: sdkmanager --version
       - run: gradle --no-daemon assembleDebug
         working-directory: android
       - uses: actions/upload-artifact@v4
