@@ -16,7 +16,7 @@ android {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
-    implementation 'com.telnyx.sdk:telnyx:6.102.0'
+    implementation 'com.telnyx.sdk:telnyx:6.99.0'
     implementation 'com.github.team-telnyx:telnyx-webrtc-android:3.8.4'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
 }
