@@ -66,6 +66,8 @@ public class MainActivity extends Activity {
         add(root,hero,24);
         Button voice=button("Ligações reais · Abrir discador",true);add(root,voice,14);
         voice.setOnClickListener(v->startActivity(new Intent(this,VoiceActivity.class)));
+        Button infobip=button("Infobip · Meus números",false);add(root,infobip,9);
+        infobip.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://piriphone.vercel.app/")));}catch(ActivityNotFoundException e){Toast.makeText(this,"Abra piriphone.vercel.app no navegador",Toast.LENGTH_LONG).show();}});
         LinearLayout p=panel();add(root,p,16);
         add(p,caps("CONEXÃO · TELNYX",VIOLET),0);
         add(p,label("Operadora",23,TEXT,true),6);

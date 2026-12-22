@@ -13,6 +13,7 @@ input{display:block;font:inherit;padding:12px;border:1px solid #c9cde0;border-ra
 <section><h2>Teste de recebimento de SMS</h2><div id="messages">—</div><small>Envie a mensagem exata PiriPhone teste de um telefone autorizado para seu número Sinch. O painel somente confirma esse teste; não exibe outras mensagens.</small></section>
 <section><h2>Atendimento de voz real</h2><div id="voice">Consulte os dados para ver se seu número oferece voz.</div><p>O atendimento usa a rede telefônica da Sinch: atende, fala uma saudação em português e encerra. Não grava nem encaminha chamadas. A ligação pode consumir créditos ou ter tarifa internacional.</p><a class="button secondary" href="https://developers.sinch.com/docs/voice-2.0/getting-started" target="_blank" rel="noreferrer noopener">Configuração oficial de voz</a></section>
 <section><h2>Números internacionais · Telnyx</h2><p>Consulte números oficiais disponíveis no estoque da Telnyx usando sua chave privada do PiriPhone.</p><label for="tel-country">País</label><select id="tel-country" style="display:block;font:inherit;padding:12px;border:1px solid #c9cde0;border-radius:10px;margin:10px 0 14px;width:100%;max-width:440px"><option value="US">Estados Unidos (+1)</option><option value="CA">Canadá (+1)</option><option value="GB">Reino Unido (+44)</option><option value="PT">Portugal (+351)</option><option value="EE">Estônia (+372)</option><option value="BE">Bélgica (+32)</option><option value="FR">França (+33)</option><option value="DE">Alemanha (+49)</option><option value="AU">Austrália (+61)</option><option value="ES">Espanha (+34)</option></select><button id="tel-search">Buscar números reais</button><p id="tel-status" aria-live="polite">Nenhuma consulta realizada.</p><div id="tel-results"></div><small>Disponibilidade e tarifas são informadas pela Telnyx. A busca não compra números. O botão Ativar solicita confirmação do valor antes de enviar um pedido real à Telnyx. A ativação pode exigir documentos ou configuração adicional.</small><p><a class="button secondary" href="https://portal.telnyx.com/" target="_blank" rel="noreferrer noopener">Gerenciar números na Telnyx</a></p></section>
+<section><h2>Infobip · Meus números</h2><p>Consulte os números já atribuídos à sua conta, usando a chave privada do PiriPhone acima.</p><button id="ib-refresh">Consultar Infobip</button><p id="ib-status" aria-live="polite">Nenhuma consulta realizada.</p><div id="ib-results"></div><p><a class="button secondary" href="https://portal.infobip.com/" rel="noreferrer noopener" target="_blank">Gerenciar números na Infobip</a></p></section>
 </main>
 <script>
 const status = document.getElementById('status');
@@ -136,4 +137,29 @@ document.getElementById('lock').addEventListener('click',()=>{
   telRun++;telButton.disabled=false;telResults.replaceChildren();telStatus.textContent='Painel bloqueado.';
 });
 
+const ibButton=document.getElementById('ib-refresh');
+const ibStatus=document.getElementById('ib-status');
+const ibResults=document.getElementById('ib-results');
+let ibRun=0;
+ibButton.addEventListener('click',async()=>{
+  if(!token.value){ibStatus.textContent='Digite sua chave privada do PiriPhone acima.';return;}
+  const run=++ibRun;ibButton.disabled=true;ibResults.replaceChildren();
+  ibStatus.textContent='Consultando a conta Infobip…';
+  try{
+    const res=await fetch('/api/infobip',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token.value}});
+    const data=await res.json();
+    if(run!==ibRun)return;
+    if(!res.ok)throw new Error(data.error||'Consulta indisponível.');
+    render(ibResults,data.numbers,'Nenhum número atribuído encontrado.',n=>{
+      const item=document.createElement('article');
+      item.append(textElement('strong',n.number),textElement('p','Status: '+(n.status||'Não informado')));
+      return item;
+    },data.more);
+    ibStatus.textContent='Consulta concluída.';
+  }catch(e){if(run===ibRun)ibStatus.textContent=e.message||'Falha na consulta.'}
+  finally{if(run===ibRun)ibButton.disabled=false}
+});
+document.getElementById('lock').addEventListener('click',()=>{
+  ibRun++;ibButton.disabled=false;ibResults.replaceChildren();ibStatus.textContent='Painel bloqueado.';
+});
 </script></body></html>

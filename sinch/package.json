@@ -7,8 +7,8 @@
   },
   "scripts": {
     "start": "node --env-file=.env server.cjs",
-    "check": "node --check server.cjs && node --check api/sinch.js && node --check api/telnyx.js",
-    "test": "node --test test/telnyx.test.cjs"
+    "check": "node --check server.cjs && node --check api/sinch.js && node --check api/telnyx.js && node --check api/infobip.js",
+    "test": "node --test test/*.test.cjs"
   },
   "dependencies": {
     "@sinch/sdk-core": "1.6.0",

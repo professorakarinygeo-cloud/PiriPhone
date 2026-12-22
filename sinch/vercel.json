@@ -16,6 +16,10 @@
     {
       "src": "api/telnyx.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "api/infobip.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
@@ -44,6 +48,10 @@
     {
       "src": "^/api/telnyx$",
       "dest": "/api/telnyx.js"
+    },
+    {
+      "src": "^/api/infobip$",
+      "dest": "/api/infobip.js"
     },
     {
       "handle": "filesystem"
